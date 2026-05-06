@@ -133,9 +133,7 @@ func (i *Indexer) importDirectory(ctx context.Context, sourcePath, repoPath, dir
 	if err := i.moveDirectoryContents(sourceDir, destDir); err != nil {
 		return fmt.Errorf("move files for %s: %v", dirName, err)
 	}
-
-	// Remove empty source directory
-	os.Remove(sourceDir)
+	// Note: sourceDir is removed by moveDirectoryContents internally
 
 	// Update main path in asset.yaml to reflect new location
 	ay.Main = filepath.Join(assetDir, filepath.Base(mainFile))

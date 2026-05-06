@@ -213,18 +213,23 @@ func collectFromGlob(pattern string) ([]fileItem, error) {
 }
 
 func processFile(item fileItem, promptsDir, bizLine string, dryRun bool) processResult {
-	// Check if file path already exists in prompts dir
-	destPath := filepath.Join(promptsDir, filepath.Base(item.sourcePath))
+	// Generate ID first (even in dry-run, for consistency)
+	id := domain.NewULID()
+
+	// Determine destination filename (keep original name)
+	filename := filepath.Base(item.sourcePath)
+	// Ensure .md extension
+	if !strings.HasSuffix(strings.ToLower(filename), ".md") {
+		filename = filename + ".md"
+	}
+	destPath := filepath.Join(promptsDir, filename)
+
+	// Check if file already exists in prompts dir
 	if _, err := os.Stat(destPath); err == nil {
-		return processResult{Status: StatusSkip, Reason: "file already exists in prompts dir"}
+		return processResult{Status: StatusSkip, Reason: "file already exists", ID: id}
 	}
 
-	// Check if content hash already exists (would need to scan existing files)
-	// For simplicity, we only check exact file path conflicts
-	// A full implementation would scan promptsDir and compare hashes
-
 	if dryRun {
-		id := domain.NewULID()
 		return processResult{
 			Status:      StatusNew,
 			ID:          id,
@@ -233,11 +238,10 @@ func processFile(item fileItem, promptsDir, bizLine string, dryRun bool) process
 		}
 	}
 
-	// Generate ID and front matter
-	id := domain.NewULID()
+	// Build front matter
 	fm := &domain.FrontMatter{
 		ID:          id,
-		Name:        filepath.Base(item.sourcePath),
+		Name:        strings.TrimSuffix(filename, ".md"),
 		Version:     "v1.0.0",
 		ContentHash: item.hash,
 		State:       "active",
@@ -255,9 +259,6 @@ func processFile(item fileItem, promptsDir, bizLine string, dryRun bool) process
 		return processResult{Status: StatusSkip, Reason: fmt.Sprintf("create prompts dir: %v", err)}
 	}
 
-	// Write file with ULID-based name
-	filename := fmt.Sprintf("%s.md", id)
-	destPath = filepath.Join(promptsDir, filename)
 	if err := os.WriteFile(destPath, []byte(markdown), 0644); err != nil {
 		return processResult{Status: StatusSkip, Reason: fmt.Sprintf("write file: %v", err)}
 	}

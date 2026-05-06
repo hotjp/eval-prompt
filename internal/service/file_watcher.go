@@ -139,8 +139,9 @@ func (w *FileWatcher) handleEvent(ctx context.Context, event fsnotify.Event) {
 		return
 	}
 
-	w.logger.Info("detected new import folder", "path", event.Name, "layer", "L4")
+	w.logger.Info("detected new import folder", "path", event.Name, "pending_before", w.countPending(), "layer", "L4")
 	w.runImport(ctx, event.Name, "fsnotify")
+	w.logger.Info("fsnotify import finished", "path", event.Name, "pending_after", w.countPending(), "layer", "L4")
 }
 
 // GetStatus returns the current import status.
@@ -179,6 +180,7 @@ func (w *FileWatcher) TriggerImport(ctx context.Context) error {
 	if _, err := os.Stat(w.importPath); os.IsNotExist(err) {
 		return fmt.Errorf("import directory does not exist: %s", w.importPath)
 	}
+	w.logger.Info("manual import triggered", "pending", w.countPending(), "layer", "L4")
 	go w.runImport(ctx, w.importPath, "manual")
 	return nil
 }
@@ -251,6 +253,7 @@ func (w *FileWatcher) runImport(ctx context.Context, source string, trigger stri
 		"created", len(result.CreatedAssets),
 		"updated", len(result.UpdatedAssets),
 		"errors", len(result.Errors),
+		"scanned", result.ScannedDirs,
 		"layer", "L4",
 	)
 

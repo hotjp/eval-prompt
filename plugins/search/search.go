@@ -286,12 +286,86 @@ func (i *Indexer) Save(ctx context.Context, asset service.Asset) error {
 	return nil
 }
 
-// Delete removes an asset from the index.
+// Delete removes an asset from the index and deletes its directory.
 func (i *Indexer) Delete(ctx context.Context, id string) error {
-	i.mu.Lock()
-	defer i.mu.Unlock()
+	// Get asset info first (we need the lock for reading)
+	i.mu.RLock()
+	entry, ok := i.assets[id]
+	if !ok {
+		i.mu.RUnlock()
+		return fmt.Errorf("asset not found: %s", id)
+	}
+	assetPath := entry.detail.AssetPath
+	i.mu.RUnlock()
 
+	// Build full paths
+	repoPath := ""
+	if i.gitBridge != nil {
+		repoPath = i.gitBridge.RepoPath()
+	}
+
+	if assetPath == "" || repoPath == "" {
+		// Fallback: just remove from index
+		i.mu.Lock()
+		delete(i.assets, id)
+		i.mu.Unlock()
+		return nil
+	}
+
+	fullAssetPath := filepath.Join(repoPath, assetPath)
+
+	// Read asset.yaml to get main path for content directory
+	yamlContent, err := os.ReadFile(fullAssetPath)
+	if err != nil {
+		// If we can't read asset.yaml, just remove from index
+		i.mu.Lock()
+		delete(i.assets, id)
+		i.mu.Unlock()
+		return nil
+	}
+
+	ay, err := domain.ParseAssetYAML(string(yamlContent))
+	if err != nil {
+		return fmt.Errorf("parse asset.yaml: %w", err)
+	}
+
+	// Resolve main path from asset.yaml
+	mainResolved, isExternal, err := ay.ResolveMain(repoPath)
+	if err != nil {
+		return fmt.Errorf("resolve main path: %w", err)
+	}
+
+	// Determine what to delete
+	var toDelete []string
+
+	// Always delete asset.yaml
+	toDelete = append(toDelete, fullAssetPath)
+
+	// Delete content directory if not external
+	if !isExternal && mainResolved != "" {
+		contentDir := filepath.Dir(filepath.Join(repoPath, mainResolved))
+		toDelete = append(toDelete, contentDir)
+	}
+
+	// Delete files/directories
+	for _, fp := range toDelete {
+		if err := os.RemoveAll(fp); err != nil && !os.IsNotExist(err) {
+			return fmt.Errorf("delete %s: %w", fp, err)
+		}
+	}
+
+	// Stage and commit deletions
+	if i.gitBridge != nil && len(toDelete) > 0 {
+		if _, err := i.gitBridge.StageAndCommitFiles(ctx, toDelete, fmt.Sprintf("delete asset: %s", id)); err != nil {
+			return fmt.Errorf("git commit: %w", err)
+		}
+	}
+
+	// Remove from index
+	i.mu.Lock()
 	delete(i.assets, id)
+	i.mu.Unlock()
+
 	return nil
 }
 
