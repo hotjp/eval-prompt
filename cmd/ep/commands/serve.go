@@ -180,6 +180,14 @@ var serveCmd = &cobra.Command{
 			}
 		}
 		indexer.SetPersistDir(filepath.Join(cwd, ".eval-prompt"))
+
+		// Initialize search backend (Bluge with fallback to memory)
+		if err := indexer.InitSearcher(cmd.Context()); err != nil {
+			logger.Warn("failed to initialize search backend", "error", err)
+		} else {
+			logger.Info("search backend initialized", "mode", indexer.SearchMode())
+		}
+
 		if err := indexer.Load(); err != nil {
 			logger.Warn("failed to load persisted index", "error", err)
 		}

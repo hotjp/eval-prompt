@@ -14,18 +14,24 @@ import (
 	"time"
 
 	"github.com/eval-prompt/internal/domain"
+	"github.com/eval-prompt/internal/search"
+	"github.com/eval-prompt/internal/search/bluge"
 	"github.com/eval-prompt/internal/service"
 	"github.com/eval-prompt/internal/yamlutil"
 )
 
-// Indexer implements service.AssetIndexer using in-memory storage.
-// For production, replace with Meilisearch or other search engine.
+// Indexer implements service.AssetIndexer using in-memory storage with optional Bluge search.
+// For production, Bluge provides full-text search with gse tokenizer; falls back to memory search.
 type Indexer struct {
 	mu         sync.RWMutex
 	assets     map[string]*assetEntry
 	summaries  []service.AssetSummary
 	gitBridge  service.GitBridger
 	persistDir string
+
+	// Search backend: Bluge (full-text) or Memory (fallback)
+	searcher   search.Searcher
+	searchMode string // "bluge" or "memory"
 }
 
 type assetEntry struct {
@@ -36,6 +42,52 @@ type assetEntry struct {
 // SetGitBridge sets the Git bridger for filesystem scanning.
 func (i *Indexer) SetGitBridge(bridge service.GitBridger) {
 	i.gitBridge = bridge
+}
+
+// SetSearchMode sets the search backend mode: "bluge" or "memory".
+// Call this before Init if you want to override the default.
+func (i *Indexer) SetSearchMode(mode string) {
+	i.searchMode = mode
+}
+
+// InitSearcher initializes the search backend based on configuration.
+// Tries Bluge first if enabled, falls back to MemorySearcher.
+func (i *Indexer) InitSearcher(ctx context.Context) error {
+	// Determine search mode
+	mode := i.searchMode
+	if mode == "" {
+		mode = os.Getenv("EP_SEARCH_MODE")
+	}
+
+	// Try Bluge if mode is bluge or not specified
+	if mode == "" || mode == "bluge" {
+		if idx := i.tryBlugeIndexer(ctx); idx != nil {
+			i.searcher = idx
+			i.searchMode = "bluge"
+			return nil
+		}
+	}
+
+	// Fallback to memory searcher
+	i.searcher = search.NewMemorySearcher()
+	i.searchMode = "memory"
+	return nil
+}
+
+// tryBlugeIndexer attempts to create a Bluge indexer.
+func (i *Indexer) tryBlugeIndexer(ctx context.Context) search.Searcher {
+	indexPath := filepath.Join(i.persistDir, "search.idx")
+
+	blugeIndexer := bluge.NewIndexer(indexPath)
+	if blugeIndexer == nil {
+		return nil
+	}
+
+	if err := blugeIndexer.Init(ctx); err != nil {
+		return nil
+	}
+
+	return blugeIndexer
 }
 
 // SetPersistDir sets the directory for index persistence.
@@ -212,7 +264,14 @@ func (i *Indexer) Reconcile(ctx context.Context) (service.ReconcileReport, error
 }
 
 // Search searches for assets matching the query and filters.
+// Uses Bluge full-text search if available, otherwise falls back to memory search.
 func (i *Indexer) Search(ctx context.Context, query string, filters service.SearchFilters) ([]service.AssetSummary, error) {
+	// Use search backend if initialized
+	if i.searcher != nil {
+		return i.searcher.Search(ctx, query, filters)
+	}
+
+	// Fallback to in-memory search
 	i.mu.RLock()
 	defer i.mu.RUnlock()
 
@@ -283,6 +342,12 @@ func (i *Indexer) Save(ctx context.Context, asset service.Asset) error {
 		},
 	}
 	i.assets[asset.ID] = entry
+
+	// Also index in search backend if available
+	if i.searcher != nil {
+		i.searcher.IndexAsset(asset)
+	}
+
 	return nil
 }
 
@@ -366,7 +431,17 @@ func (i *Indexer) Delete(ctx context.Context, id string) error {
 	delete(i.assets, id)
 	i.mu.Unlock()
 
+	// Also delete from search backend if available
+	if i.searcher != nil {
+		i.searcher.DeleteAsset(context.Background(), id)
+	}
+
 	return nil
+}
+
+// SearchMode returns the current search mode ("bluge" or "memory").
+func (i *Indexer) SearchMode() string {
+	return i.searchMode
 }
 
 // Ensure Indexer implements service.AssetFileManager.

@@ -249,9 +249,10 @@ func (h *AssetHandler) ListAssets(w http.ResponseWriter, r *http.Request) {
 			Name:        r.Name,
 			Description: r.Description,
 			Category:    r.Category,
-			AssetType:     r.AssetType,
+			AssetType:   r.AssetType,
 			Tags:        r.Tags,
 			State:       r.State,
+			UpdatedAt:   r.UpdatedAt,
 		}
 	}
 
