@@ -53,6 +53,7 @@ interface AppState {
   evalConcurrency: number
   showInitRepoModal: boolean
   initRepoModalReason: 'create' | 'api_error' | 'manual' | null
+  repoSwitchTrigger: number
 
   setAssets: (assets: Asset[]) => void
   setCurrentAsset: (asset: Asset | null) => void
@@ -65,6 +66,7 @@ interface AppState {
   removeRunningEval: (id: string) => void
   setEvalConcurrency: (concurrency: number) => void
   setShowInitRepoModal: (show: boolean, reason?: 'create' | 'api_error' | 'manual') => void
+  triggerRepoSwitch: () => void
 }
 
 export const useStore = create<AppState>((set) => ({
@@ -78,6 +80,7 @@ export const useStore = create<AppState>((set) => ({
   evalConcurrency: 1,
   showInitRepoModal: false,
   initRepoModalReason: null,
+  repoSwitchTrigger: 0,
 
   setAssets: (assets) => set({ assets }),
   setCurrentAsset: (currentAsset) => set({ currentAsset }),
@@ -95,4 +98,5 @@ export const useStore = create<AppState>((set) => ({
     set((state) => ({ runningEvals: state.runningEvals.filter((e) => e.id !== id) })),
   setEvalConcurrency: (evalConcurrency) => set({ evalConcurrency }),
   setShowInitRepoModal: (show, reason) => set({ showInitRepoModal: show, initRepoModalReason: reason ?? null }),
+  triggerRepoSwitch: () => set((state) => ({ repoSwitchTrigger: state.repoSwitchTrigger + 1 })),
 }))

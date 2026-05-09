@@ -28,6 +28,7 @@ export interface AssetSummary {
   category?: AssetCategory
   test_cases?: TestCase[]
   rubric?: RubricItem[]
+  updated_at?: string
 }
 
 export interface AssetDetail extends AssetSummary {

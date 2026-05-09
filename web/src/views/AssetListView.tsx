@@ -34,6 +34,7 @@ function AssetListView() {
   const [viewMode, setViewMode] = useState<ViewMode>('active')
   const [importStatus, setImportStatus] = useState<{ importing: boolean; pending_count: number } | null>(null)
   const setShowInitRepoModal = useStore(s => s.setShowInitRepoModal)
+  const repoSwitchTrigger = useStore(s => s.repoSwitchTrigger)
 
   const selectedCategory = searchParams.get('category') || ''
 
@@ -44,6 +45,12 @@ function AssetListView() {
     initRef.current = true
     loadAssets()
   }, [])
+
+  useEffect(() => {
+    if (repoSwitchTrigger > 0) {
+      loadAssets()
+    }
+  }, [repoSwitchTrigger])
 
   useEffect(() => {
     const checkImport = async () => {
@@ -195,6 +202,10 @@ function AssetListView() {
       asset.name.toLowerCase().includes(searchText.toLowerCase()) ||
       asset.description?.toLowerCase().includes(searchText.toLowerCase())
     return matchBiz && matchTags && matchSearch && matchCategory
+  }).sort((a, b) => {
+    const aTime = a.updated_at ? new Date(a.updated_at).getTime() : 0
+    const bTime = b.updated_at ? new Date(b.updated_at).getTime() : 0
+    return bTime - aTime
   })
 
   const getCountByAssetType = (biz: string) =>

@@ -58,6 +58,7 @@ function Sidebar() {
   const showInitRepoModal = useStore(s => s.showInitRepoModal)
   const initRepoModalReason = useStore(s => s.initRepoModalReason)
   const setShowInitRepoModal = useStore(s => s.setShowInitRepoModal)
+  const triggerRepoSwitch = useStore(s => s.triggerRepoSwitch)
 
   useEffect(() => {
     if (document.getElementById('sidebar-animations')) return
@@ -245,6 +246,7 @@ function Sidebar() {
       await adminApi.switchRepo(path)
       message.success(t('sidebar_repo_switched'))
       fetchRepoStatus()
+      triggerRepoSwitch()
     } catch (e) {
       message.error(e instanceof Error ? e.message : t('sidebar_switch_repo_failed'))
     } finally {
@@ -261,6 +263,7 @@ function Sidebar() {
       setShowInitRepoModal(false)
       setInitPath('')
       fetchRepoStatus()
+      triggerRepoSwitch()
     } catch (e) {
       message.error(e instanceof Error ? e.message : t('sidebar_init_repo_failed'))
     } finally {

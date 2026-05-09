@@ -10,6 +10,7 @@ import { adminApi, llmConfigApi, type RepoListResponse } from '../api/client'
 import ColorPicker from '../components/ColorPicker'
 import { useTranslation } from 'react-i18next'
 import i18n from '../i18n'
+import { useStore } from '../store'
 
 const { Sider, Content } = Layout
 
@@ -23,6 +24,7 @@ function SettingsView() {
   const { t } = useTranslation()
   const [searchParams, setSearchParams] = useSearchParams()
   const [currentLang, setCurrentLang] = useState(() => localStorage.getItem('lang') || 'en-US')
+  const triggerRepoSwitch = useStore(s => s.triggerRepoSwitch)
   const [selectedSection, setSelectedSection] = useState<SettingsSection>(() => {
     const section = searchParams.get('section')
     if (section === 'llm') return 'llm'
@@ -458,6 +460,7 @@ function SettingsView() {
           // Update repo config form
           const config = await adminApi.getRepoConfig()
           repoForm.setFieldsValue(config)
+          triggerRepoSwitch()
         } catch (err: any) {
           message.error(err?.response?.data?.message || t('settings_switch_failed'))
         } finally {
