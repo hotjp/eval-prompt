@@ -2,7 +2,17 @@
 
 **[中文](README_zh.md)** | English
 
-Version-controlled AI asset management. Git for versioning, SQLite for indexing, accessible via Web UI / CLI / MCP — all data stays local and private.
+[![License](https://img.shields.io/badge/license-MIT-green)](#license)
+[![Built with Go](https://img.shields.io/badge/built%20with-Go-00ADD8?logo=go&logoColor=white)](https://go.dev)
+[![Agent-ready](https://img.shields.io/badge/agent--ready-MCP-blueviolet)](https://modelcontextprotocol.io)
+
+Your agent uses prompts every day. They live in five different apps — no version history, no quality score, no interface for machines to fetch them.
+
+**eval-prompt turns prompts into assets**: versioned like code, scored by evals, served to any agent over MCP — a single Go binary, and all data stays local and private.
+
+- **Git version control** — history, diff, tags, PR-based team review
+- **Eval scoring** — deterministic checkers + LLM rubric graders, tracked per version
+- **MCP server built in** — agents query, fetch, and eval prompts programmatically
 
 ## The Problem We Solve
 
@@ -12,32 +22,6 @@ Version-controlled AI asset management. Git for versioning, SQLite for indexing,
 | Version chaos (which is latest? which is in prod?) | Git history, version tags |
 | No way to measure prompt quality | Eval with deterministic + rubric scoring |
 | Agents can't reuse prompt knowledge | MCP protocol for agent consumption |
-
-## Architecture
-
-```
-Filesystem (prompts/*.md) ← Source of Truth
-         ↓
-SQLite Index ← Fast search (id, name, tags, content_hash)
-         ↓
-Web UI / CLI / MCP ← Access layer
-```
-
-**Core principle**: Edit `.md` files directly. The database is an index, not the source.
-
-## Performance
-
-Built with Go — no JVM, no Node.js, no Python runtime.
-
-| Metric | Value |
-|--------|-------|
-| Cold start | <10ms |
-| Memory usage | ~16MB |
-| CLI command | <10ms |
-| SQLite query | <5ms |
-| Binary size | ~28MB |
-
-Compared to Python/TypeScript tools: **10x faster**, **5x less memory**.
 
 ## Quick Start
 
@@ -64,6 +48,18 @@ ep sync reconcile
 
 # 7. View in Web UI: Assets → my-prompt → Version History
 ```
+
+## Architecture
+
+```
+Filesystem (prompts/*.md) ← Source of Truth
+         ↓
+SQLite Index ← Fast search (id, name, tags, content_hash)
+         ↓
+Web UI / CLI / MCP ← Access layer
+```
+
+**Core principle**: Edit `.md` files directly. The database is an index, not the source.
 
 ## Prompt File Format
 
@@ -137,9 +133,9 @@ ep sync reconcile
 
 | Feature | Description |
 |---|---|
-| **Git Version Control** | All prompts in Git, history + diff + team collaboration |
-| **Eval Verification** | Deterministic checker + LLM rubric grader,量化质量 |
-| **MCP Protocol** | Agent can query, fetch, and eval prompts programmatically |
+| **Git Version Control** | All prompts in Git — history, diff, team collaboration |
+| **Eval Verification** | Deterministic checker + LLM rubric grader — quantified quality |
+| **MCP Protocol** | Agents query, fetch, and eval prompts programmatically |
 | **Cross-Model Adaptation** | Auto-adjust format for Claude ↔ GPT ↔ local models |
 | **Sandbox Security** | File isolation, command whitelist, execution timeout |
 
@@ -156,6 +152,20 @@ Three ways to deploy, from solo to team:
 - **Personal local**: Best for individual developers managing prompts across multiple machines
 - **Team Git**: Small teams (3-10) with Git workflow habits, full code review on prompts
 - **Server deployment**: Shared private service on a Linux box, team shares assets + eval history, data never leaves your network
+
+## Performance
+
+Built with Go — no JVM, no Node.js, no Python runtime.
+
+| Metric | Value |
+|--------|-------|
+| Cold start | <10ms |
+| Memory usage | ~16MB |
+| CLI command | <10ms |
+| SQLite query | <5ms |
+| Binary size | ~28MB |
+
+Compared to Python/TypeScript tools: **10x faster**, **5x less memory**.
 
 ## Configuration
 

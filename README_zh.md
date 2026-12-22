@@ -2,7 +2,40 @@
 
 中文 | **[English](README.md)**
 
-团队级 Prompt 资产管理工具。单个 Go 二进制文件，自带 Web UI，支持 CLI 和 MCP 协议 — 专为 AI Agent 读写、版本化管理、评测 Prompt 设计。
+[![License](https://img.shields.io/badge/license-MIT-green)](#license)
+[![Built with Go](https://img.shields.io/badge/built%20with-Go-00ADD8?logo=go&logoColor=white)](https://go.dev)
+[![Agent-ready](https://img.shields.io/badge/agent--ready-MCP-blueviolet)](https://modelcontextprotocol.io)
+
+你的 agent 每天在用的 prompt，散落在五六个应用里——没有版本、没有评分、没有给机器留的接口。
+
+**eval-prompt 把 prompt 变成资产**：像代码一样 git 版本化，用评测打分，通过 MCP 喂给任何 agent——单个 Go 二进制，数据不出本机。
+
+- **Git 版本控制**——历史、diff、标签、团队 PR 评审
+- **评测打分**——确定性检查 + LLM 评分，按版本追踪
+- **内置 MCP 服务**——agent 程序化查询、取用、评测
+
+## 快速开始
+
+```bash
+# 1. 安装
+curl -fsSL https://raw.githubusercontent.com/hotjp/eval-prompt/main/install.sh | sudo sh
+
+# 2. 初始化项目
+ep init ./my-prompts
+cd ./my-prompts
+
+# 3. 启动服务
+ep serve
+# 浏览器打开 http://127.0.0.1:18880
+
+# 4. 创建第一个 Prompt
+ep asset create my-first-prompt
+ep asset update my-first-prompt  # 编辑内容
+
+# 5. 创建版本并评测
+ep snapshot create my-first-prompt
+ep eval run my-first-prompt
+```
 
 ## 给 AI Agent 用
 
@@ -59,29 +92,6 @@ SQLite 索引   ←  快速搜索：id, name, tags, content_hash
 
 **核心原则**：`.md` 文件是事实来源，不是数据库。始终编辑文件，不要直接操作数据库。
 
-## 快速开始
-
-```bash
-# 1. 安装
-curl -fsSL https://raw.githubusercontent.com/hotjp/eval-prompt/main/install.sh | sudo sh
-
-# 2. 初始化项目
-ep init ./my-prompts
-cd ./my-prompts
-
-# 3. 启动服务
-ep serve
-# 浏览器打开 http://127.0.0.1:18880
-
-# 4. 创建第一个 Prompt
-ep asset create my-first-prompt
-ep asset update my-first-prompt  # 编辑内容
-
-# 5. 创建版本并评测
-ep snapshot create my-first-prompt
-ep eval run my-first-prompt
-```
-
 ## 命令参考
 
 ### 资产管理
@@ -92,7 +102,7 @@ ep asset create <id>       # 创建新 Prompt
 ep asset get <id>          # 查看 Prompt 详情和内容
 ep asset update <id>       # 更新 Prompt 内容（打开编辑器）
 ep asset archive <id>      # 归档（软删除，可恢复）
-ep asset restore <id>       # 从归档恢复
+ep asset restore <id>      # 从归档恢复
 ```
 
 ### 版本管理
